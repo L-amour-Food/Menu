@@ -1,134 +1,145 @@
+@import '@fontsource-variable/outfit';
+
+/* Charte « Piste 2 — néo bistrot » (PhaseCréa_AmourFood_Logo_OK.pdf). */
 :root {
-    --marge: 2vw;
-    --petite-marge: calc(var(--marge) * 0.5);
-    --grande-marge: calc(var(--marge) * 1.5);
-    color: #333;
+  --jaune: #feda3c;
+  --orange: #ee7528;
+  --rouge: #ea514d;
+  --rose: #f5b6bd;
+  --creme: #f3efe3;
+  --olive: #9c872b;
+  --vert: #21372b;
+  --police: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
 }
 
-a {
-    color: #333;
+/* Trois thèmes (combinaisons du logo), un tiré au hasard à chaque chargement (classe sur .cadre).
+   --fond/--texte/--accent portent le thème ; --bandeau* = bandeau de réservation, pris sur un autre thème. */
+.theme-1 { --fond: var(--olive); --texte: var(--creme); --accent: var(--jaune); --bandeau: var(--vert); --bandeau-texte: var(--rose); --bandeau-accent: var(--jaune); }
+.theme-2 { --fond: var(--rose); --texte: var(--vert); --accent: var(--rouge); --bandeau: var(--vert); --bandeau-texte: var(--rose); --bandeau-accent: var(--jaune); }
+.theme-3 { --fond: var(--vert); --texte: var(--creme); --accent: var(--rose); --bandeau: var(--rose); --bandeau-texte: var(--vert); --bandeau-accent: var(--rouge); }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--creme); }
+body { font-family: var(--police); color: var(--vert); -webkit-font-smoothing: antialiased; }
+p, h1, h2, figure { margin: 0; }
+svg { display: block; width: 100%; height: auto; }
+
+/* Le cadre mesure l'écran ; toutes les tailles sont en « u » = 1 % de la largeur,
+   ramené à la hauteur si l'écran est plus carré que du 16:9. */
+.cadre {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background: var(--fond);
+  color: var(--texte);
+  cursor: none; /* écran d'affichage : pas de pointeur */
+  --u: min(1cqw, 1.7778cqh);
 }
 
-html,
-body{
-    margin: 0;
-    padding: 0;
-    height: 100% !important;
+/* ---- Écrans pleins : chargement, « à bientôt » ---- */
+.plein { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; overflow: hidden; }
+.plein-vert { background: var(--fond); color: var(--accent); gap: calc(var(--u) * 2); align-content: center; }
+.plein-rose { background: var(--fond); color: var(--texte); }
+.plein-texte { font-size: calc(var(--u) * 2); color: var(--texte); font-weight: 500; }
+.logo-condense { width: calc(var(--u) * 16); color: var(--accent); }
+.plein-rose { padding-left: calc(var(--u) * 24); }
+.plein-decor { position: absolute; left: calc(var(--u) * 1.5); bottom: 0; width: calc(var(--u) * 26); pointer-events: none; }
+.plein-bloc { z-index: 1; }
+.plein-bloc { position: relative; display: grid; gap: calc(var(--u) * 2); justify-items: center; }
+.plein-bloc .logo-empile { width: calc(var(--u) * 26); color: var(--accent); }
+.plein-titre { font-size: calc(var(--u) * 4); text-wrap: balance; font-weight: 800; }
+.plein-sous { font-size: calc(var(--u) * 2.2); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--texte); }
+
+/* ---- Le menu : paysage (écran de télévision) ----
+   Aplats simples, comme les planches de la charte : texte vert-noir sur rose,
+   photo pleine hauteur, bandeau vert-noir pour la réservation. */
+.ecran {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 68) 1fr;
+  grid-template-rows: 1fr calc(var(--u) * 13);
+  grid-template-areas: 'carte photo' 'carte resa';
+  background: var(--fond);
+  color: var(--texte);
+  --e: var(--echelle, 1);
 }
 
-#app {
-    position: absolute;
-    top:0;
-    left:0;
-    width: 100% !important;
-    height: 100% !important;
-    overflow: hidden;
+.photo { grid-area: photo; min-height: 0; overflow: hidden; background: var(--bandeau); }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.resa { grid-area: resa; background: var(--bandeau); color: var(--bandeau-texte); display: flex; align-items: center; padding: 0 calc(var(--u) * 3.4); }
+.resa-carte { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.qr { width: calc(var(--u) * 8.4); height: calc(var(--u) * 8.4); flex: none; display: block; image-rendering: pixelated; background: var(--creme); padding: calc(var(--u) * 0.5); }
+.resa-carte.termine .qr { opacity: 0.4; filter: grayscale(1); }
+.resa-texte { font-size: calc(var(--u) * 1.7); line-height: 1.25; }
+.resa-texte b { font-weight: 800; font-size: 1.1em; color: var(--bandeau-accent); }
+
+.carte {
+  grid-area: carte;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 3.4) calc(var(--u) * 5) calc(var(--u) * 3);
+  min-height: 0;
 }
+.marque { display: flex; align-items: center; gap: calc(var(--u) * 3); }
+.logo-ligne { width: calc(var(--u) * 21); flex: none; color: var(--accent); }
+.legume-tete { height: calc(var(--u) * 9); flex: none; }
+.legume-tete svg { height: 100%; width: auto; }
+/* Sur fond vert-noir, les tiges et feuilles (vert-noir) prennent la couleur d'accent. */
+.theme-3 .legume-tete [fill='#21372B'] { fill: var(--accent); }
+.entete { display: flex; flex-direction: column; gap: calc(var(--u) * 2.6); }
+.puce { font-size: calc(var(--u) * 1.6); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.jour { font-size: calc(var(--u) * 4.4); font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: -0.01em; margin-top: calc(var(--u) * -1.6); }
 
-body {
-    font-family: sans-serif;
-    font-size: 3vw;
-}
+.plats { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.4 * var(--e, 1)); overflow: hidden; }
+.etiquette { font-size: calc(var(--u) * 1.5 * var(--e, 1)); font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: calc(var(--u) * 0.7); }
+.nom { font-size: calc(var(--u) * 4.6 * var(--e, 1)); font-weight: 800; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
+.detail { font-size: calc(var(--u) * 2 * var(--e, 1)); line-height: 1.25; margin-top: calc(var(--u) * 0.7); text-wrap: pretty; }
+.accompagnement { font-size: calc(var(--u) * 2.3 * var(--e, 1)); font-weight: 500; line-height: 1.2; margin-top: calc(var(--u) * 0.7); text-wrap: pretty; }
 
-p {
-    margin: 0;
-}
+.carte { position: relative; }
+.bas { justify-content: flex-end; display: flex; flex-direction: column; gap: calc(var(--u) * 1.8); }
+.dessert, .specialite { display: grid; gap: calc(var(--u) * 0.5); font-size: calc(var(--u) * 3); font-weight: 800; line-height: 1.1; }
+.specialite { font-size: calc(var(--u) * 2); font-weight: 600; }
+.dessert span, .specialite span { font-size: calc(var(--u) * 1.5); font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+.demain { font-size: calc(var(--u) * 1.6); }
+.demain b { text-transform: uppercase; letter-spacing: 0.14em; margin-right: calc(var(--u) * 0.6); }
 
-h1,
-h2,
-h3,
-h4 {
-    margin: 0;
-}
-
-.logo img {
-    width: auto;
-    height: 7vh;
-}
-
-.plats {
-    margin-top: var(--marge);
-    display: flex;
-    flex-direction: column;
-    gap: var(--grande-marge);
-}
-
-.plats h3 {
-    font-weight: 700;
-    font-size: 125%;
-    color: #ff406d;
-}
-
-
-.accompagnement {
-    margin-top: calc(var(--grande-marge) * -1);
-}
-
-#desserts {}
-
-
-.menu {
-    background-size: cover;
-    background-position: center center;
-    height: 100%;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
-
-
-.menu figure {
-    margin: 0;
-    width: 40vw;
-}
-
-figure img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-
-.colonne-qr {
-    flex: 0 0 12vw;
-    display: flex;
-    flex-direction: column;
-    gap: var(--petite-marge);
-    font-size: 40%;
-    text-align: center;
-}
-
-.colonne-qr .texte {}
-
-.qr {
-    width: calc(100% - (2 * var(--marge)));
-    aspect-ratio: 1;
-    border: var(--marge) solid white;
-    position: relative;
-}
-
-.off {
-    font-family: 'Arial Black';
-    font-weight: bold;
-    font-size: 150%;
-    text-align: center;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    color: red;
-    text-transform: uppercase;
-    text-shadow: 2px 2px white, -2px -2px white;
-    transform: translate(-50%, -50%) rotate(-35deg);
-}
-
-
-.qr img {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-video {
-    position: absolute;
-    transform: scale(1.01);
+/* ---- Portrait (écran vertical) ---- */
+@container (orientation: portrait) {
+  .cadre { --u: min(1cqw, 0.5625cqh); }
+  .ecran {
+    grid-template-columns: 1fr;
+    grid-template-rows: calc(var(--u) * 38) 1fr calc(var(--u) * 15);
+    grid-template-areas: 'photo' 'carte' 'resa';
+  }
+  .carte { padding: calc(var(--u) * 6) calc(var(--u) * 7) calc(var(--u) * 4); gap: calc(var(--u) * 4); }
+  .logo-ligne { width: calc(var(--u) * 36); }
+  .legume-tete { height: calc(var(--u) * 15); }
+  .marque { gap: calc(var(--u) * 5); }
+  .entete { gap: calc(var(--u) * 3); }
+  .puce { font-size: calc(var(--u) * 2.6); }
+  .jour { font-size: calc(var(--u) * 7); margin-top: calc(var(--u) * -1.6); }
+  .etiquette { font-size: calc(var(--u) * 2.6 * var(--e, 1)); }
+  .nom { font-size: calc(var(--u) * 8 * var(--e, 1)); }
+  .detail { font-size: calc(var(--u) * 3.6 * var(--e, 1)); }
+  .accompagnement { font-size: calc(var(--u) * 4 * var(--e, 1)); }
+  .dessert { font-size: calc(var(--u) * 5.2); }
+  .specialite { font-size: calc(var(--u) * 3.6); }
+  .dessert span, .specialite span { font-size: calc(var(--u) * 2.4); }
+  .demain { font-size: calc(var(--u) * 2.6); }
+    .resa { padding: 0 calc(var(--u) * 7); }
+  .resa-carte { gap: calc(var(--u) * 3.4); }
+  .qr { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
+  .resa-texte { font-size: calc(var(--u) * 3.1); }
+  .plein-titre { font-size: calc(var(--u) * 5.4); }
+  .plein-sous { font-size: calc(var(--u) * 3.4); }
+  .plein-bloc .logo-empile { width: calc(var(--u) * 44); }
+  .logo-condense { width: calc(var(--u) * 30); }
+  .plein-texte { font-size: calc(var(--u) * 3.6); }
+  .plein-decor { width: calc(var(--u) * 56); }
+  .plein-rose { padding-left: 0; padding-bottom: calc(var(--u) * 50); box-sizing: border-box; }
 }

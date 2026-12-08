@@ -1,180 +1,170 @@
 <script setup>
-import { onMounted, reactive, computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { choisirMenu, instantDeReference, libelleJour, platsDuRepas } from './lib/menu.js'
+import logoLigne from './assets/lamourfood/logos/logo-condense-ligne.svg?raw'
+import logoCondense from './assets/lamourfood/logos/logo-condense.svg?raw'
+import legumes from './assets/lamourfood/illustrations/illu-legumes.svg?raw'
 
-const data = reactive({
-  closed: false,
-  indisponible: false,
-  current: null,
-  next: null,
-  loaded: false,
-  titre: '',
-  soustitre: '',
-});
-onMounted(() => {
-  data.closed = document.location.hash.includes('closed');
-  data.indisponible = document.location.hash.includes('indisponible');
-  console.log('mounted!');
-  fetch('https://lamourfood.fr/wp-json/custom/v1/menu')
-    .then(response => response.json())
-    .then(menu => {
-      if (data.closed) {
-        data.loaded = true;
-        return;
-      }
+/* Un légume tiré au hasard à chaque chargement, affiché à côté du logo. */
+const tousLesLegumes = Object.values(import.meta.glob('./assets/lamourfood/legumes/*.svg', { query: '?raw', import: 'default', eager: true }))
+const legumeDuJour = tousLesLegumes[Math.floor(Math.random() * tousLesLegumes.length)]
 
-      for (let repas of menu) {
-        if (isToday(repas.time)) {
-          data.current = repas
-          data.titre = 'Menu du jour';
-          data.soustitre = 'Pensez à réserver le plus tôt possible, et au plus tard avant 11h30';
-          break;
-        }
-      }
-      if (data.current) {
-        for (let repas of menu) {
-          if (isTomorrow(repas.time)) {
-            data.next = repas
-            break;
-          }
-        }
-      } else {
-        for (let repas of menu) {
-          if (isTomorrow(repas.time)) {
-            data.current = repas
-            data.titre = 'Menu de demain';
-            break;
-          }
-        }
-      }
-      data.loaded = true;
+const API = 'https://lamourfood.fr/wp-json/custom/v1/menu'
+const CARTE_EN_LIGNE = 'https://lamourfood.fr/a-la-carte/'
+const RAFRAICHIR_MS = 10 * 60 * 1000 // un écran tourne des jours : on relit le menu
+const RECALCULER_MS = 60 * 1000 // et on bascule à 14 h sans recharger la page
 
-    })
-})
+/* Thème de couleurs : tiré une seule fois au chargement ; ?theme=1|2|3 le force (test). */
+const forcer = Number(new URLSearchParams(location.search).get('theme'))
+const theme = [1, 2, 3].includes(forcer) ? forcer : 1 + Math.floor(Math.random() * 3)
 
-const style = computed(() => {
-  if (!data.loaded) return;
-  if (data.current?.illustration) {
-    return {
-      'background-image': `url(${data.current.illustration})`,
-    }
-  } else {
-    return {
-      // 'background-image': `url(/nappe-rouge.webp)`,
-    }
+const menu = ref(null) // null = pas encore chargé
+const erreur = ref(false)
+const maintenant = ref(instantDeReference(location.search))
+const indisponible = ref(location.hash.includes('indisponible'))
+const ferme = ref(location.hash.includes('closed'))
+
+const choix = computed(() => (ferme.value || !menu.value ? { quand: null, courant: null, suivant: null } : choisirMenu(menu.value, maintenant.value)))
+const courant = computed(() => choix.value.courant)
+const plats = computed(() => (courant.value ? platsDuRepas(courant.value) : { blocs: [], dessert: '', specialite: '' }))
+const suivant = computed(() => (choix.value.suivant ? platsDuRepas(choix.value.suivant) : null))
+
+const titre = computed(() => (choix.value.quand === 'aujourdhui' ? 'Menu du jour' : 'Menu de demain'))
+const jour = computed(() => (courant.value ? libelleJour(courant.value.time) : ''))
+const reservable = computed(() => !!courant.value && courant.value.disponible && !indisponible.value)
+const termine = computed(() => !!courant.value && !reservable.value)
+const lienQr = computed(() => (reservable.value && courant.value.permalink) || CARTE_EN_LIGNE)
+const urlQr = computed(() => `https://tools.coworking-metz.fr/qr/?logo=&url=${encodeURIComponent(lienQr.value)}`)
+const photo = computed(() => courant.value?.illustration || '')
+
+async function charger() {
+  try {
+    const rep = await fetch(API)
+    if (!rep.ok) throw new Error(`HTTP ${rep.status}`)
+    menu.value = await rep.json()
+    erreur.value = false
+  } catch (e) {
+    console.warn('[menu] lecture impossible', e)
+    // On garde le dernier menu connu s'il y en a un : mieux vaut un menu d'hier qu'un écran vide.
+    if (!menu.value) erreur.value = true
   }
-})
+}
 
-const videoWidth = computed(() => {
-  return window.outerWidth
+const minuteries = []
+onMounted(() => {
+  charger()
+  minuteries.push(setInterval(charger, RAFRAICHIR_MS))
+  minuteries.push(setInterval(() => (maintenant.value = instantDeReference(location.search)), RECALCULER_MS))
+  window.addEventListener('hashchange', surHash)
+  window.addEventListener('resize', ajuster)
 })
-const videoHeight = computed(() => {
-  return window.outerWidth * 4/5
+onBeforeUnmount(() => {
+  minuteries.forEach(clearInterval)
+  window.removeEventListener('hashchange', surHash)
+  window.removeEventListener('resize', ajuster)
 })
+function surHash() {
+  indisponible.value = location.hash.includes('indisponible')
+  ferme.value = location.hash.includes('closed')
+}
+
+/* Ajustement : si les plats dépassent de leur colonne, on réduit le texte par petits pas. */
+const zone = ref(null)
+const echelle = ref(1)
+async function ajuster() {
+  echelle.value = 1
+  await nextTick()
+  const el = zone.value
+  if (!el) return
+  let e = 1
+  while (el.scrollHeight > el.clientHeight + 1 && e > 0.5) {
+    e = Math.round((e - 0.05) * 100) / 100
+    echelle.value = e
+    await nextTick()
+  }
+}
+watch([courant, plats], ajuster, { flush: 'post' })
+/* La taille de la zone change quand la police ou la photo arrivent : on réajuste alors. */
+let observateur = null
+watch(zone, (el) => {
+  observateur?.disconnect()
+  if (!el || typeof ResizeObserver === 'undefined') return
+  observateur = new ResizeObserver(() => ajuster())
+  observateur.observe(el)
+})
+onMounted(() => document.fonts?.ready.then(ajuster))
+onBeforeUnmount(() => observateur?.disconnect())
 </script>
 
 <template>
-<!--  <video :width="videoWidth" :height="videoHeight" v-if="data.loaded && !data.current" autoplay loop muted
-    src="https://lamourfood.fr/wp-content/uploads/2023/09/lamourfood-online-video-cutter.com_.mp4">
-  </video>-->
+  <div class="cadre" :class="'theme-' + theme">
+    <!-- Chargement : le logo, jamais un écran blanc. -->
+    <div v-if="menu === null && !erreur" class="plein plein-vert">
+      <div class="logo-condense" v-html="logoCondense"></div>
+    </div>
 
-  <div class="menu" :style="style">
+    <!-- Lecture impossible au démarrage : on réessaie tout seul. -->
+    <div v-else-if="menu === null && erreur" class="plein plein-vert">
+      <div class="logo-condense" v-html="logoCondense"></div>
+      <p class="plein-texte">Le menu arrive dans un instant…</p>
+    </div>
 
-    <div v-if="data.loaded">
-      <div>
-        <figure class="logo"><img src="/logo.png"></figure>
-
-        <template v-if="data.current">
-          <div class="titre">
-            <span>{{ data.titre }}</span>
-            <template v-if="data.soustitre">
-              <i style="font-size: 60%;">{{ data.soustitre }}</i>
-            </template>
-          </div>
-          <div style="font-size: 90%;">
-            <p class="plats subtitle has-text-black is-7" id="description" v-html="data.current.description"></p>
-            <template v-if="data.current && data.next">
-              <div style="color:gray;font-size: smaller;">
-                <small v-html="'<b>Demain</b>: ' + data.next.description.split('\n')[0]"></small>
-              </div>
-            </template>
-          </div>
-        </template>
-        <template v-else>
-          <p class="plats">À bientôt dans la cantina... </p>
-        </template>
-
-      </div>
-      <div class="colonne-qr">
-        <template v-if="data.current && data.price">
-          <template v-if="data.current.disponible">
-            <p class="texte"><b>Réserver à la cantina<br>ou en ligne sur</b></p>
-          </template>
-        </template>
-        <template v-else>
-          <p><small>Plus d'infos sur</small></p>
-        </template>
-        <div class="qr">
-          <template v-if="data.current && (data.indisponible || !data.current?.disponible)">
-            <span class="off">Réservation terminée</span>
-          </template>
-          <img :src="'https://tools.coworking-metz.fr/qr/?logo=&url='+encodeURI(data.permalink||'https://lamourfood.fr/a-la-carte/')">
-        </div>
-        <a href="https://lamourfood.Fr"><u>lamourfood.fr</u></a>
+    <!-- Pas de menu à montrer. -->
+    <div v-else-if="!courant" class="plein plein-rose">
+      <div class="plein-decor" v-html="legumes"></div>
+      <div class="plein-bloc">
+        <div class="logo-empile" v-html="logoCondense"></div>
+        <p class="plein-titre">À bientôt dans la cantina…</p>
+        <p class="plein-sous">From Metz, with love.</p>
       </div>
     </div>
+
+    <!-- Le menu. -->
+    <main v-else class="ecran" :style="{ '--echelle': echelle }">
+      <figure class="photo" v-if="photo">
+        <img :src="photo" alt="" />
+      </figure>
+
+      <section class="carte">
+        <header class="entete">
+          <div class="marque">
+            <div class="logo-ligne" v-html="logoLigne"></div>
+            <div class="legume-tete" v-html="legumeDuJour"></div>
+          </div>
+          <span class="puce">{{ titre }}</span>
+          <h1 class="jour">{{ jour }}</h1>
+        </header>
+
+        <div ref="zone" class="plats">
+          <article v-for="b in plats.blocs" :key="b.type" class="plat" :class="'plat-' + b.type">
+            <p v-if="b.etiquette" class="etiquette">{{ b.etiquette }}</p>
+            <h2 class="nom">{{ b.titre }}</h2>
+            <p v-if="b.detail" class="detail">{{ b.detail }}</p>
+            <p v-for="l in b.lignes" :key="l" class="accompagnement">{{ l }}</p>
+          </article>
+          <p v-if="!plats.blocs.length" class="plat nom">À bientôt dans la cantina…</p>
+        </div>
+
+        <footer class="bas">
+          <p v-if="plats.specialite" class="specialite"><span>Spécialité</span>{{ plats.specialite }}</p>
+          <p v-if="plats.dessert" class="dessert"><span>Dessert</span>{{ plats.dessert }}</p>
+          <p v-if="suivant && suivant.blocs.length" class="demain">
+            <b>Demain</b> {{ suivant.blocs[0].titre }}
+          </p>
+        </footer>
+      </section>
+
+      <aside class="resa">
+        <div class="resa-carte" :class="{ termine }">
+          <img class="qr" :src="urlQr" alt="QR code" />
+          <p v-if="termine" class="resa-texte"><b>Réservation terminée</b><br />Plus d'infos sur lamourfood.fr</p>
+          <p v-else-if="reservable && choix.quand === 'aujourdhui'" class="resa-texte">
+            <b>Réservez à la cantina ou en ligne</b><br />au plus tard avant 11h30
+          </p>
+          <p v-else-if="reservable" class="resa-texte"><b>Réservez à la cantina ou en ligne</b><br />lamourfood.fr</p>
+          <p v-else class="resa-texte"><b>Plus d'infos sur</b><br />lamourfood.fr</p>
+        </div>
+      </aside>
+    </main>
   </div>
 </template>
-
-<style>
-.menu>figure>img {
-  width: 30vw;
-}
-
-.menu>div {
-  padding: var(--grande-marge);
-  position: relative;
-  display: flex;
-  gap: 10vw;
-  flex: 1;
-}
-
-.menu>div>* {
-  z-index: 1;
-}
-
-.menu>div>div:first-of-type {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-}
-
-.menu>div>div:last-of-type {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: end;
-  position: relative;
-}
-
-.menu>div:after {
-  content: '';
-  position: absolute;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.5) 50%, rgba(255, 255, 255, 1) 100%);
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 200%;
-  z-index: 0;
-}
-
-#description p {
-  font-size: 80%;
-}
-
-.titre {
-  display: flex;
-  align-items: center;
-  font-size: 60%;
-  gap: 1.5em;
-}</style>

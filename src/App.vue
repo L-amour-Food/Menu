@@ -3,11 +3,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { choisirMenu, instantDeReference, libelleJour, platsDuRepas } from './lib/menu.js'
 import logoLigne from './assets/lamourfood/logos/logo-condense-ligne.svg?raw'
 import logoCondense from './assets/lamourfood/logos/logo-condense.svg?raw'
-import legumes from './assets/lamourfood/illustrations/illu-legumes.svg?raw'
 
 /* Un légume tiré au hasard à chaque chargement, affiché à côté du logo. */
 const tousLesLegumes = Object.values(import.meta.glob('./assets/lamourfood/legumes/*.svg', { query: '?raw', import: 'default', eager: true }))
-const legumeDuJour = tousLesLegumes[Math.floor(Math.random() * tousLesLegumes.length)]
+const indexLegume = Math.floor(Math.random() * tousLesLegumes.length)
+const legumeDuJour = tousLesLegumes[indexLegume]
+/* Sans plat : UN seul légume, en bas à droite. Distinct de celui du logo quand les deux sont visibles. */
+const legumeDuCoin = tousLesLegumes[(indexLegume + 1 + Math.floor(Math.random() * Math.max(tousLesLegumes.length - 1, 1))) % tousLesLegumes.length]
 
 const API = 'https://lamourfood.fr/wp-json/custom/v1/menu'
 const CARTE_EN_LIGNE = 'https://lamourfood.fr/a-la-carte/'
@@ -111,7 +113,7 @@ onBeforeUnmount(() => observateur?.disconnect())
 
     <!-- Pas de menu à montrer. -->
     <div v-else-if="!courant" class="plein plein-rose">
-      <div class="plein-decor" v-html="legumes"></div>
+      <div class="legume-coin" v-html="legumeDuCoin"></div>
       <div class="plein-bloc">
         <div class="logo-empile" v-html="logoCondense"></div>
         <p class="plein-titre">À bientôt dans la cantina…</p>
@@ -165,6 +167,9 @@ onBeforeUnmount(() => observateur?.disconnect())
           <p v-else class="resa-texte"><b>Plus d'infos sur</b><br />lamourfood.fr</p>
         </div>
       </aside>
+
+      <!-- Service fermé : le légume se pose juste au-dessus du bandeau de réservation. -->
+      <div v-if="!plats.blocs.length" class="legume-coin au-dessus-du-bandeau" v-html="legumeDuCoin"></div>
     </main>
   </div>
 </template>

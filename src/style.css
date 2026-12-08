@@ -43,8 +43,11 @@ svg { display: block; width: 100%; height: auto; }
 .plein-rose { background: var(--fond); color: var(--texte); }
 .plein-texte { font-size: calc(var(--u) * 2); color: var(--texte); font-weight: 500; }
 .logo-condense { width: calc(var(--u) * 16); color: var(--accent); }
-.plein-rose { padding-left: calc(var(--u) * 24); }
-.plein-decor { position: absolute; left: calc(var(--u) * 1.5); bottom: 0; width: calc(var(--u) * 26); pointer-events: none; }
+/* Sans plat : un seul légume tiré au hasard, en bas à droite de l'écran (aplat, sans ombre). */
+.plein-rose { padding-right: calc(var(--u) * 20); } /* garde le texte à l'écart du légume du coin */
+.legume-coin { position: absolute; right: calc(var(--u) * 4); bottom: calc(var(--u) * 4); height: calc(var(--u) * 22); pointer-events: none; }
+.legume-coin.au-dessus-du-bandeau { bottom: calc(var(--u) * 17); }
+.legume-coin svg { height: 100%; width: auto; display: block; }
 .plein-bloc { z-index: 1; }
 .plein-bloc { position: relative; display: grid; gap: calc(var(--u) * 2); justify-items: center; }
 .plein-bloc .logo-empile { width: calc(var(--u) * 26); color: var(--accent); }
@@ -89,7 +92,7 @@ svg { display: block; width: 100%; height: auto; }
 .legume-tete { height: calc(var(--u) * 9); flex: none; }
 .legume-tete svg { height: 100%; width: auto; }
 /* Sur fond vert-noir, les tiges et feuilles (vert-noir) prennent la couleur d'accent. */
-.theme-3 .legume-tete [fill='#21372B'] { fill: var(--accent); }
+.theme-3 .legume-tete [fill='#21372B'], .theme-3 .legume-coin [fill='#21372B'] { fill: var(--accent); }
 .entete { display: flex; flex-direction: column; gap: calc(var(--u) * 2.6); }
 .puce { font-size: calc(var(--u) * 1.6); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
 .jour { font-size: calc(var(--u) * 4.4); font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: -0.01em; margin-top: calc(var(--u) * -1.6); }
@@ -140,6 +143,7 @@ svg { display: block; width: 100%; height: auto; }
   .plein-bloc .logo-empile { width: calc(var(--u) * 44); }
   .logo-condense { width: calc(var(--u) * 30); }
   .plein-texte { font-size: calc(var(--u) * 3.6); }
-  .plein-decor { width: calc(var(--u) * 56); }
-  .plein-rose { padding-left: 0; padding-bottom: calc(var(--u) * 50); box-sizing: border-box; }
+  .legume-coin { right: calc(var(--u) * 7); bottom: calc(var(--u) * 7); height: calc(var(--u) * 32); }
+  .legume-coin.au-dessus-du-bandeau { bottom: calc(var(--u) * 21); }
+  .plein-rose { padding-right: 0; padding-bottom: calc(var(--u) * 50); box-sizing: border-box; }
 }

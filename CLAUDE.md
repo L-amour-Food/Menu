@@ -55,3 +55,8 @@ Première version jugée « trop chargée » par rapport à la planche de la cha
   1. fond olive `#9c872b`, logo et accents jaune, texte crème ; 2. fond rose, logo et accents rouge, texte vert-noir ; 3. fond vert-noir, logo et accents rose, texte crème.
 - `style.css` : variables sémantiques `--fond`, `--texte`, `--accent`, `--legumes` (filigrane) et `--bandeau`, `--bandeau-texte`, `--bandeau-accent` (bandeau de réservation, pris sur un autre thème : vert-noir pour 1 et 2, rose pour 3). N'utiliser `--rose/--vert/--rouge…` directement que pour une couleur de marque fixe.
 - Légumes : silhouette unie `illu-legumes-masque.svg` (`currentColor` = `--legumes`), grande, en bas à gauche, derrière le texte (`.legumes` absolu, `z-index:0` ; `.entete/.plats/.bas` en `z-index:1`) ; `.bas` reprend toute la largeur. `illu-legumes.svg` (couleurs propres) n'est plus utilisé.
+
+## Un légume dans le coin quand il n'y a pas de plat (8/12/2026)
+- Sans plat, **un seul légume tiré au hasard** s'affiche en bas à droite (`.legume-coin`, `src/App.vue` + `src/style.css`), à la place de la grande planche de légumes (`illu-legumes.svg`, plus utilisée, `.plein-decor` supprimé). Même glob `tousLesLegumes` ; tirage `legumeDuCoin` une fois par chargement, différent de `legumeDuJour` (logo) quand les deux sont à l'écran.
+- Deux états : « aucun menu » (`.plein-rose`, légume dans le coin de l'écran, texte décalé par `padding-right` pour ne pas le toucher) et « menu sans plat / pas de service » (`.au-dessus-du-bandeau`, posé juste au-dessus du bandeau QR). Tailles en `--u` (22u paysage, 32u portrait). L'état avec plats n'est pas modifié.
+- Thème 3 : `[fill='#21372B']` du légume prend `--accent`, comme pour `.legume-tete`.

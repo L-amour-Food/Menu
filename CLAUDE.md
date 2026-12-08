@@ -21,7 +21,7 @@ Vue du menu du jour de la cantina L'amour Food (restaurant partenaire du coworki
 L'API du menu renvoie, par repas, un champ `details` qui est **un objet JSON valide** (pas une chaîne Python : une erreur de lecture avait fait croire l'inverse, c'est corrigé). `platsDuRepas` le lit tel quel.
 
 ## Charte : Piste 2 « néo bistrot » (version retenue : page 12 du PDF)
-**Identité retenue = logo condensé « L'AMOUR FOOD » (empilé ou sur une ligne), pas le logo à « food » en script (page 11, écarté : première erreur de ma part).** Combinaisons : jaune sur olive, rouge sur rose, rose sur vert-noir. Slogan officiel de la charte : « From Metz, with love. » Palette de 7 couleurs : jaune, orange, rouge, rose, crème, olive, vert-noir.
+**Identité retenue = logo condensé « L'AMOUR FOOD » (empilé ou sur une ligne), pas le logo à « food » en script (page 11, écarté : première erreur de ma part).** Combinaisons : jaune sur olive, rouge sur rose, rose sur vert-noir. Slogan affiché : « Cantinier & traiteur » (remplace « From Metz, with love. » de la charte, 8/12/2026) Palette de 7 couleurs : jaune, orange, rouge, rose, crème, olive, vert-noir.
 Source : `~/Downloads/PhaseCréa_AmourFood_Logo_OK.pdf` (PDF vectoriel ; logos extraits avec `pdftocairo -svg` puis sélection par bbox/couleur en Python).
 - Couleurs (variables CSS dans `style.css`) : rouge `--rouge`, rose `--rose`, jaune `--jaune`, vert-noir `--vert`, crème `--creme`, olive pour les sous-textes, orange pour les accents. Valeurs exactes : voir `:root` de `src/style.css`.
 - Police de la charte : Axiforma (commerciale, non fournie) → remplacée par **Outfit**.

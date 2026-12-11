@@ -85,18 +85,39 @@ function surHash() {
 
 /* Ajustement : si les plats dépassent de leur colonne, on réduit le texte par petits pas. */
 const zone = ref(null)
-const echelle = ref(1)
+const echelle = ref(1) // réduit le texte des plats (étiquettes, noms, détails)
+const globale = ref(1) // réduit toute la colonne de gauche (--g) : dernier recours
+let enCours = false
+let relancer = false
+let derniereTaille = ''
+const trop = (el) => el.scrollHeight > el.clientHeight + 4 // tolérance de 4 px : blanc de ligne seulement
 async function ajuster() {
-  echelle.value = 1
-  await nextTick()
-  const el = zone.value
-  if (!el) return
-  let e = 1
-  // Tolérance de 4 px : un débordement de quelques px n'est que du blanc de ligne. Plancher 0,4 : mieux vaut du petit texte qu'une ligne coupée.
-  while (el.scrollHeight > el.clientHeight + 4 && e > 0.4) {
-    e = Math.round((e - 0.05) * 100) / 100
-    echelle.value = e
+  if (enCours) { relancer = true; return } // données changées pendant un ajustement : on recommence ensuite
+  enCours = true
+  try {
+    echelle.value = 1
+    globale.value = 1
     await nextTick()
+    const el = zone.value
+    if (!el) return
+    // On réduit d'abord le texte des plats ; si même au plus petit (0,4) ça déborde, on réduit toute la colonne
+    // (en-tête et bas compris) puis on réessaie : mieux vaut du petit texte qu'une ligne coupée, sur n'importe quel écran.
+    for (let g = 1; g >= 0.5; g = Math.round((g - 0.05) * 100) / 100) {
+      globale.value = g
+      let e = 1
+      echelle.value = e
+      await nextTick()
+      while (trop(el) && e > 0.4) {
+        e = Math.round((e - 0.05) * 100) / 100
+        echelle.value = e
+        await nextTick()
+      }
+      if (!trop(el)) break
+    }
+    derniereTaille = el.clientWidth + 'x' + el.clientHeight
+  } finally {
+    enCours = false
+    if (relancer) { relancer = false; ajuster() }
   }
 }
 watch([courant, plats], ajuster, { flush: 'post' })
@@ -105,7 +126,11 @@ let observateur = null
 watch(zone, (el) => {
   observateur?.disconnect()
   if (!el || typeof ResizeObserver === 'undefined') return
-  observateur = new ResizeObserver(() => ajuster())
+  // On ignore les variations causées par ajuster() lui-même (taille identique à celle de la fin du dernier ajustement).
+  observateur = new ResizeObserver(() => {
+    if (enCours || el.clientWidth + 'x' + el.clientHeight === derniereTaille) return
+    ajuster()
+  })
   observateur.observe(el)
 })
 onMounted(() => document.fonts?.ready.then(ajuster))
@@ -113,7 +138,7 @@ onBeforeUnmount(() => observateur?.disconnect())
 </script>
 
 <template>
-  <div class="cadre" :class="'theme-' + theme" :style="uPx ? { '--u': uPx + 'px' } : null">
+  <div class="cadre" :class="'theme-' + theme" :style="uPx ? { '--u0': uPx + 'px' } : null">
     <!-- Chargement : le logo, jamais un écran blanc. -->
     <div v-if="menu === null && !erreur" class="plein plein-vert">
       <div class="logo-condense" v-html="logoCondense"></div>
@@ -136,7 +161,7 @@ onBeforeUnmount(() => observateur?.disconnect())
     </div>
 
     <!-- Le menu. -->
-    <main v-else class="ecran" :style="{ '--echelle': echelle }">
+    <main v-else class="ecran" :style="{ '--echelle': echelle, '--g': globale }">
       <figure class="photo" v-if="photo">
         <img :src="photo" alt="" />
       </figure>

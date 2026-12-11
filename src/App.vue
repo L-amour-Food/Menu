@@ -92,7 +92,8 @@ async function ajuster() {
   const el = zone.value
   if (!el) return
   let e = 1
-  while (el.scrollHeight > el.clientHeight + 1 && e > 0.5) {
+  // Tolérance de 4 px : un débordement de quelques px n'est que du blanc de ligne. Plancher 0,4 : mieux vaut du petit texte qu'une ligne coupée.
+  while (el.scrollHeight > el.clientHeight + 4 && e > 0.4) {
     e = Math.round((e - 0.05) * 100) / 100
     echelle.value = e
     await nextTick()

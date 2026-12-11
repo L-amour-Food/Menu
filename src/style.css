@@ -105,7 +105,12 @@ svg { display: block; width: 100%; height: auto; }
 .puce { font-size: calc(var(--u) * 1.6); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
 .jour { font-size: calc(var(--u) * 4.4); font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: -0.01em; margin-top: calc(var(--u) * 1); }
 
-.plats { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.plats { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* Centrage par marges auto (et non justify-content:center) : si ça déborde, le débordement part vers le bas
+   seulement, donc scrollHeight le voit et ajuster() réduit le texte. Avec justify-content:center, les vieux Chrome
+   ne comptent pas le débordement du haut : étiquette et dernière ligne coupées, sans réduction. */
+.plats > :first-child { margin-top: auto; }
+.plats > :last-child { margin-bottom: auto; }
 .plats > * + * { margin-top: calc(var(--u) * 2.4 * var(--e, 1)); }
 .etiquette { font-size: calc(var(--u) * 1.5 * var(--e, 1)); font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: calc(var(--u) * 0.7); }
 .nom { font-size: calc(var(--u) * 4.6 * var(--e, 1)); font-weight: 800; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }

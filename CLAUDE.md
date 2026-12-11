@@ -1,6 +1,6 @@
 # L'amour Food : menu en digital signage
 
-Vue du menu du jour de la cantina L'amour Food (restaurant partenaire du coworking, Metz), **affichée sur un écran en affichage dynamique** (TV, aucun pointeur, page ouverte en permanence). Dépôt d'origine : `L-amour-Food/Menu`. Prod : https://menu.lamourfood.fr/ (Netlify). Ce clone est sur la branche locale `relooking-neo-bistrot`, **rien n'est commité ni déployé** : ne pas pousser ni déployer sans l'accord de l'utilisateur.
+Vue du menu du jour de la cantina L'amour Food (restaurant partenaire du coworking, Metz), **affichée sur un écran en affichage dynamique** (TV, aucun pointeur, page ouverte en permanence). Dépôt d'origine : `L-amour-Food/Menu`. Prod : https://menu.lamourfood.fr/ (Netlify). Le design néo bistrot est sur `main` (poussé) ; l'utilisateur autorise commit/push/déploiement sur ce dépôt (11/12/2026, « pas critique même si cassé 5 minutes »). Après un push : attendre le déploiement Netlify, puis tester la prod.
 
 ## Stack et commandes
 - Vue 3 (`<script setup>`) + Vite, `@fontsource-variable/outfit`, QR code. Pas de Pinia/router utilisés.
@@ -60,3 +60,11 @@ Première version jugée « trop chargée » par rapport à la planche de la cha
 - Sans plat, **un seul légume tiré au hasard** s'affiche en bas à droite (`.legume-coin`, `src/App.vue` + `src/style.css`), à la place de la grande planche de légumes (`illu-legumes.svg`, plus utilisée, `.plein-decor` supprimé). Même glob `tousLesLegumes` ; tirage `legumeDuCoin` une fois par chargement, différent de `legumeDuJour` (logo) quand les deux sont à l'écran.
 - Deux états : « aucun menu » (`.plein-rose`, légume dans le coin de l'écran, texte décalé par `padding-right` pour ne pas le toucher) et « menu sans plat / pas de service » (`.au-dessus-du-bandeau`, posé juste au-dessus du bandeau QR). Tailles en `--u` (22u paysage, 32u portrait). L'état avec plats n'est pas modifié.
 - Thème 3 : `[fill='#21372B']` du légume prend `--accent`, comme pour `.legume-tete`.
+
+## Compatibilité anciens navigateurs : Chromecast / TV (11/12/2026)
+Bug constaté sur un Chromecast ancien (casté depuis Home Assistant), version inconnue : reproduit sur **Chrome 100** (BrowserStack Live, Windows 10) : texte minuscule, logo et QR géants.
+- **Cause** : `--u: min(1cqw, …)` + `@container` ; unités de conteneur = Chrome 105+. Une variable invalide rend invalide tout `calc(var(--u)*N)`.
+- **Correctif** : le cadre est tout l'écran, donc `vw/vh` ; `--u:1vw` par défaut puis `min(1vw,1.7778vh)` dans `@supports (width:min(1px,2px))` ; portrait en `@media (orientation: portrait)` ; calcul JS de `--u` (`App.vue`, `calculerU`) si `min()` n'existe pas (avant Chrome 79) ; `gap` des flex remplacé par `margin` sur `> * + *` (gap flex = Chrome 84) ; `inset` écrit en 4 propriétés ; `build.target` = `es2017/chrome61/safari11` (réécrit `??`).
+- **Piège** : en retirant un `gap`, recalculer les marges voisines (ex. `.jour` : gap 2,6u + marge −1,6u = 1u).
+- **Limite** : avant Chrome 61 / Safari 11, `type="module"` n'existe pas → `@vitejs/plugin-legacy` si la TV est plus ancienne.
+- **Test** : rendu pixel pour pixel identique avant/après sur Chrome récent (3 thèmes, paysage, portrait, sans plat) et, sous un Chrome 100 simulé (CSS sans cqw/@container), identique au rendu récent. Outils : `../lamourfood-theme/tests/compat/`.

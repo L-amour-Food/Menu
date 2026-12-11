@@ -52,8 +52,20 @@ async function charger() {
   }
 }
 
+/* Anciens navigateurs (avant Chrome 79) : min() n'existe pas dans une variable CSS, on calcule --u ici.
+   Même formule que style.css : 1 % de la largeur, ramené à la hauteur si l'écran est plus carré que du 16:9. */
+const sansMin = !(window.CSS && CSS.supports && CSS.supports('width', 'min(1px, 2px)'))
+const uPx = ref(0)
+function calculerU() {
+  if (!sansMin) return
+  const l = window.innerWidth, h = window.innerHeight
+  uPx.value = Math.min(l / 100, h / (l >= h ? 56.25 : 177.78))
+}
+
 const minuteries = []
 onMounted(() => {
+  calculerU()
+  window.addEventListener('resize', calculerU)
   charger()
   minuteries.push(setInterval(charger, RAFRAICHIR_MS))
   minuteries.push(setInterval(() => (maintenant.value = instantDeReference(location.search)), RECALCULER_MS))
@@ -64,6 +76,7 @@ onBeforeUnmount(() => {
   minuteries.forEach(clearInterval)
   window.removeEventListener('hashchange', surHash)
   window.removeEventListener('resize', ajuster)
+  window.removeEventListener('resize', calculerU)
 })
 function surHash() {
   indisponible.value = location.hash.includes('indisponible')
@@ -99,7 +112,7 @@ onBeforeUnmount(() => observateur?.disconnect())
 </script>
 
 <template>
-  <div class="cadre" :class="'theme-' + theme">
+  <div class="cadre" :class="'theme-' + theme" :style="uPx ? { '--u': uPx + 'px' } : null">
     <!-- Chargement : le logo, jamais un écran blanc. -->
     <div v-if="menu === null && !erreur" class="plein plein-vert">
       <div class="logo-condense" v-html="logoCondense"></div>

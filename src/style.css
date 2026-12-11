@@ -25,20 +25,25 @@ p, h1, h2, figure { margin: 0; }
 svg { display: block; width: 100%; height: auto; }
 
 /* Le cadre mesure l'écran ; toutes les tailles sont en « u » = 1 % de la largeur,
-   ramené à la hauteur si l'écran est plus carré que du 16:9. */
+   ramené à la hauteur si l'écran est plus carré que du 16:9.
+   Compatibilité anciens navigateurs (Chromecast, TV) : le cadre occupe tout l'écran, donc vw/vh
+   suffisent (pas d'unités de conteneur, Chrome 105+). min() dans une variable n'est compris qu'à partir
+   de Chrome 79 : on le met derrière @supports, avec 1vw en repli (puis App.vue calcule --u en JS). */
 .cadre {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   overflow: hidden;
-  container-type: size;
   background: var(--fond);
   color: var(--texte);
   cursor: none; /* écran d'affichage : pas de pointeur */
-  --u: min(1cqw, 1.7778cqh);
+  --u: 1vw;
+}
+@supports (width: min(1px, 2px)) {
+  .cadre { --u: min(1vw, 1.7778vh); }
 }
 
 /* ---- Écrans pleins : chargement, « à bientôt » ---- */
-.plein { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; overflow: hidden; }
+.plein { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; text-align: center; overflow: hidden; }
 .plein-vert { background: var(--fond); color: var(--accent); gap: calc(var(--u) * 2); align-content: center; }
 .plein-rose { background: var(--fond); color: var(--texte); }
 .plein-texte { font-size: calc(var(--u) * 2); color: var(--texte); font-weight: 500; }
@@ -59,7 +64,7 @@ svg { display: block; width: 100%; height: auto; }
    photo pleine hauteur, bandeau vert-noir pour la réservation. */
 .ecran {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   display: grid;
   grid-template-columns: calc(var(--u) * 68) 1fr;
   grid-template-rows: 1fr calc(var(--u) * 13);
@@ -73,7 +78,8 @@ svg { display: block; width: 100%; height: auto; }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .resa { grid-area: resa; background: var(--bandeau); color: var(--bandeau-texte); display: flex; align-items: center; padding: 0 calc(var(--u) * 3.4); }
-.resa-carte { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.resa-carte { display: flex; align-items: center; }
+.resa-carte > * + * { margin-left: calc(var(--u) * 2); }
 .qr { width: calc(var(--u) * 8.4); height: calc(var(--u) * 8.4); flex: none; display: block; image-rendering: pixelated; background: var(--creme); padding: calc(var(--u) * 0.5); }
 .resa-carte.termine .qr { opacity: 0.4; filter: grayscale(1); }
 .resa-texte { font-size: calc(var(--u) * 1.7); line-height: 1.25; }
@@ -83,28 +89,32 @@ svg { display: block; width: 100%; height: auto; }
   grid-area: carte;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 2);
   padding: calc(var(--u) * 3.4) calc(var(--u) * 5) calc(var(--u) * 3);
   min-height: 0;
 }
-.marque { display: flex; align-items: center; gap: calc(var(--u) * 3); }
+.carte > * + * { margin-top: calc(var(--u) * 2); }
+.marque { display: flex; align-items: center; }
+.marque > * + * { margin-left: calc(var(--u) * 3); }
 .logo-ligne { width: calc(var(--u) * 21); flex: none; color: var(--accent); }
 .legume-tete { height: calc(var(--u) * 9); flex: none; }
 .legume-tete svg { height: 100%; width: auto; }
 /* Sur fond vert-noir, les tiges et feuilles (vert-noir) prennent la couleur d'accent. */
 .theme-3 .legume-tete [fill='#21372B'], .theme-3 .legume-coin [fill='#21372B'] { fill: var(--accent); }
-.entete { display: flex; flex-direction: column; gap: calc(var(--u) * 2.6); }
+.entete { display: flex; flex-direction: column; }
+.entete > * + * { margin-top: calc(var(--u) * 2.6); }
 .puce { font-size: calc(var(--u) * 1.6); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
-.jour { font-size: calc(var(--u) * 4.4); font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: -0.01em; margin-top: calc(var(--u) * -1.6); }
+.jour { font-size: calc(var(--u) * 4.4); font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: -0.01em; margin-top: calc(var(--u) * 1); }
 
-.plats { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.4 * var(--e, 1)); overflow: hidden; }
+.plats { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.plats > * + * { margin-top: calc(var(--u) * 2.4 * var(--e, 1)); }
 .etiquette { font-size: calc(var(--u) * 1.5 * var(--e, 1)); font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: calc(var(--u) * 0.7); }
 .nom { font-size: calc(var(--u) * 4.6 * var(--e, 1)); font-weight: 800; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
 .detail { font-size: calc(var(--u) * 2 * var(--e, 1)); line-height: 1.25; margin-top: calc(var(--u) * 0.7); text-wrap: pretty; }
 .accompagnement { font-size: calc(var(--u) * 2.3 * var(--e, 1)); font-weight: 500; line-height: 1.2; margin-top: calc(var(--u) * 0.7); text-wrap: pretty; }
 
 .carte { position: relative; }
-.bas { justify-content: flex-end; display: flex; flex-direction: column; gap: calc(var(--u) * 1.8); }
+.bas { justify-content: flex-end; display: flex; flex-direction: column; }
+.bas > * + * { margin-top: calc(var(--u) * 1.8); }
 .dessert, .specialite { display: grid; gap: calc(var(--u) * 0.5); font-size: calc(var(--u) * 3); font-weight: 800; line-height: 1.1; }
 .specialite { font-size: calc(var(--u) * 2); font-weight: 600; }
 .dessert span, .specialite span { font-size: calc(var(--u) * 1.5); font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
@@ -112,20 +122,24 @@ svg { display: block; width: 100%; height: auto; }
 .demain b { text-transform: uppercase; letter-spacing: 0.14em; margin-right: calc(var(--u) * 0.6); }
 
 /* ---- Portrait (écran vertical) ---- */
-@container (orientation: portrait) {
-  .cadre { --u: min(1cqw, 0.5625cqh); }
+@media (orientation: portrait) {
+  .cadre { --u: 1vw; }
+  @supports (width: min(1px, 2px)) {
+    .cadre { --u: min(1vw, 0.5625vh); }
+  }
   .ecran {
     grid-template-columns: 1fr;
     grid-template-rows: calc(var(--u) * 38) 1fr calc(var(--u) * 15);
     grid-template-areas: 'photo' 'carte' 'resa';
   }
-  .carte { padding: calc(var(--u) * 6) calc(var(--u) * 7) calc(var(--u) * 4); gap: calc(var(--u) * 4); }
+  .carte { padding: calc(var(--u) * 6) calc(var(--u) * 7) calc(var(--u) * 4); }
+  .carte > * + * { margin-top: calc(var(--u) * 4); }
   .logo-ligne { width: calc(var(--u) * 36); }
   .legume-tete { height: calc(var(--u) * 15); }
-  .marque { gap: calc(var(--u) * 5); }
-  .entete { gap: calc(var(--u) * 3); }
+  .marque > * + * { margin-left: calc(var(--u) * 5); }
+  .entete > * + * { margin-top: calc(var(--u) * 3); }
   .puce { font-size: calc(var(--u) * 2.6); }
-  .jour { font-size: calc(var(--u) * 7); margin-top: calc(var(--u) * -1.6); }
+  .jour { font-size: calc(var(--u) * 7); margin-top: calc(var(--u) * 1.4); }
   .etiquette { font-size: calc(var(--u) * 2.6 * var(--e, 1)); }
   .nom { font-size: calc(var(--u) * 8 * var(--e, 1)); }
   .detail { font-size: calc(var(--u) * 3.6 * var(--e, 1)); }
@@ -135,7 +149,7 @@ svg { display: block; width: 100%; height: auto; }
   .dessert span, .specialite span { font-size: calc(var(--u) * 2.4); }
   .demain { font-size: calc(var(--u) * 2.6); }
     .resa { padding: 0 calc(var(--u) * 7); }
-  .resa-carte { gap: calc(var(--u) * 3.4); }
+  .resa-carte > * + * { margin-left: calc(var(--u) * 3.4); }
   .qr { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
   .resa-texte { font-size: calc(var(--u) * 3.1); }
   .plein-titre { font-size: calc(var(--u) * 5.4); }

@@ -155,8 +155,8 @@ onBeforeUnmount(() => observateur?.disconnect())
       <div class="legume-coin" v-html="legumeDuCoin"></div>
       <div class="plein-bloc">
         <div class="logo-empile" v-html="logoCondense"></div>
-        <p class="plein-titre">À bientôt dans la cantina…</p>
         <p class="plein-sous">Cantinier &amp; traiteur</p>
+        <p class="plein-titre">À bientôt dans la cantina…</p>
       </div>
     </div>
 

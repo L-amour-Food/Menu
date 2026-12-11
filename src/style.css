@@ -35,7 +35,6 @@ svg { display: block; width: 100%; height: auto; }
   overflow: hidden;
   background: var(--fond);
   color: var(--texte);
-  cursor: none; /* écran d'affichage : pas de pointeur */
   --u0: 1vw;
   --u: var(--u0);
 }
@@ -53,7 +52,7 @@ svg { display: block; width: 100%; height: auto; }
 .plein-rose { padding-right: calc(var(--u) * 20); } /* garde le texte à l'écart du légume du coin */
 .legume-coin { position: absolute; right: calc(var(--u) * 4); bottom: calc(var(--u) * 4); height: calc(var(--u) * 22); pointer-events: none; }
 .legume-coin.au-dessus-du-bandeau { bottom: calc(var(--u) * 17); }
-.legume-coin svg { height: 100%; width: auto; display: block; }
+.legume-coin svg { height: 100%; width: auto; max-width: calc(var(--u) * 30); display: block; } /* planche, rôti : très larges */
 .plein-bloc { z-index: 1; }
 .plein-bloc { position: relative; display: grid; gap: calc(var(--u) * 2); justify-items: center; }
 .plein-bloc .logo-empile { width: calc(var(--u) * 26); color: var(--accent); }
@@ -100,9 +99,11 @@ svg { display: block; width: 100%; height: auto; }
 .marque > * + * { margin-left: calc(var(--u) * 3); }
 .logo-ligne { width: calc(var(--u) * 21); flex: none; color: var(--accent); }
 .legume-tete { height: calc(var(--u) * 9); flex: none; }
-.legume-tete svg { height: 100%; width: auto; }
+.legume-tete svg { height: 100%; width: auto; max-width: calc(var(--u) * 14); }
 /* Sur fond vert-noir, les tiges et feuilles (vert-noir) prennent la couleur d'accent. */
 .theme-3 .legume-tete [fill='#21372B'], .theme-3 .legume-coin [fill='#21372B'] { fill: var(--accent); }
+/* thème olive : les légumes olive (piment, bouteille) disparaîtraient sur le fond */
+.theme-1 .legume-tete [fill='#9C872B'], .theme-1 .legume-coin [fill='#9C872B'] { fill: var(--accent); }
 .entete { display: flex; flex-direction: column; }
 .entete > * + * { margin-top: calc(var(--u) * 2.6); }
 .puce { font-size: calc(var(--u) * 1.6); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
